@@ -1,0 +1,86 @@
+---
+# Example VXLAN EVPN fabric data model (single source of truth for the tests).
+# Replace these values with your real fabric, or point the suites at a different
+# data file. All YAML under data/ is deep-merged into one model by nac-test.
+fabric:
+  name: DC1-VXLAN
+  # NDFC template name returned by the controller for a "Data Center VXLAN EVPN"
+  # fabric. Verify against your controller (GET .../control/fabrics/<name> ->
+  # .templateName) and adjust if your build reports a different id.
+  type: Easy_Fabric
+  asn: "65001"
+  # Fabric-wide settings verified against NDFC nvPairs by 60_fabric_settings.robot.
+  replication_mode: Multicast            # Multicast | Ingress
+  multicast_group_subnet: 239.1.1.0/25
+
+  switches:
+    - hostname: dc1-spine-1
+      serial_number: FDO12345SP1
+      role: spine
+      mgmt_ip: 10.1.1.11
+    - hostname: dc1-leaf-1
+      serial_number: FDO12345LF1
+      role: leaf
+      mgmt_ip: 10.1.1.21
+    - hostname: dc1-leaf-2
+      serial_number: FDO12345LF2
+      role: leaf
+      mgmt_ip: 10.1.1.22
+
+  # Underlay IGP used by the OSPF D2D operational test (templates/d2d/).
+  underlay:
+    ospf:
+      process: UNDERLAY
+    # Required jumbo MTU on fabric links (a too-small underlay MTU breaks VXLAN).
+    mtu: 9216
+    # Point-to-point underlay adjacencies, with the interface on each end. The D2D
+    # tests derive expected OSPF/PIM neighbor counts (links touching a switch) and
+    # the fabric uplink interfaces to check for up/MTU from this.
+    links:
+      - { a: dc1-spine-1, a_intf: Ethernet1/1, b: dc1-leaf-1, b_intf: Ethernet1/1 }
+      - { a: dc1-spine-1, a_intf: Ethernet1/2, b: dc1-leaf-2, b_intf: Ethernet1/1 }
+
+  # Overlay BGP L2VPN EVPN, used by the EVPN-peering D2D test (templates/d2d/).
+  overlay:
+    evpn:
+      # Switches with this role are the iBGP EVPN route reflectors; every other
+      # switch peers with all of them (and each RR peers with all non-RRs).
+      # The D2D test derives each switch's expected EVPN neighbor count from this.
+      route_reflector_role: spine
+    # Distributed anycast gateway MAC — must be identical on every VTEP. The
+    # anycast-GW-MAC D2D test asserts each leaf reports exactly this value.
+    # Use the NX-OS dotted format as `show run` prints it.
+    anycast_gateway_mac: "2020.0000.00aa"
+
+  vrfs:
+    - name: PROD
+      vrf_vlan: 2001
+      vni: 50001
+      rd: "65001:50001"
+    - name: DEV
+      vrf_vlan: 2002
+      vni: 50002
+      rd: "65001:50002"
+
+  networks:
+    - name: PROD_WEB
+      vrf: PROD
+      l2_vni: 30001
+      l3_vni: 50001
+      vlan: 101
+      network_vlan: 101
+      gateway: 192.168.101.1/24
+    - name: PROD_APP
+      vrf: PROD
+      l2_vni: 30002
+      l3_vni: 50001
+      vlan: 102
+      network_vlan: 102
+      gateway: 192.168.102.1/24
+    - name: DEV_TEST
+      vrf: DEV
+      l2_vni: 30003
+      l3_vni: 50002
+      vlan: 201
+      network_vlan: 201
+      gateway: 192.168.201.1/24

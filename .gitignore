@@ -1,0 +1,6 @@
+output/
+.env
+*.html
+*.xml
+__pycache__/
+*.pyc

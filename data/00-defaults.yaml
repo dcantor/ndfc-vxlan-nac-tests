@@ -1,0 +1,28 @@
+---
+# NDFC REST API defaults — kept in data (not in templates) so they can be tuned
+# per NDFC / Nexus Dashboard version without touching any test template.
+#
+# Older standalone DCNM and some ND builds drop the "/appcenter/cisco/ndfc"
+# prefix. If you get 404s on every endpoint, adjust `api_base` below.
+ndfc:
+  api_base: /appcenter/cisco/ndfc/api/v1/lan-fabric/rest
+  endpoints:
+    fabric:   /control/fabrics/{fabric}
+    switches: /control/fabrics/{fabric}/inventory/switchesByFabric
+    vrfs:     /top-down/fabrics/{fabric}/vrfs
+    networks: /top-down/fabrics/{fabric}/networks
+  # Self-signed controllers are the norm in labs. Flip to true once you install
+  # a trusted certificate.
+  verify_ssl: false
+
+  # Fabric health / alarms (50_fabric_health.robot). Field/endpoint names vary by
+  # ND/NDFC version — confirm these against your controller and adjust as needed.
+  health:
+    # Per-switch field in switchesByFabric reflecting reachability/oper status.
+    switch_status_field: status
+    switch_status_ok: ok
+  # Full path (from NDFC_URL root) to the alarms list. The alarms test asserts no
+  # alarm has a severity in `alarms_critical_severities`. Verify this path.
+  alarms_path: /appcenter/cisco/ndfc/api/v1/event/alarms
+  alarms_severity_field: severity
+  alarms_critical_severities: [CRITICAL, MAJOR]
